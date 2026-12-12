@@ -24,8 +24,8 @@ jobs:
       - name: Install from this bucket
         shell: pwsh
         run: |
-          scoop bucket add local $PWD
-          scoop install local/tray-remote-control
+          # из файла манифеста: так проверяется именно эта правка, а не то, что уже в main
+          scoop install .\bucket\tray-remote-control.json
           if ($LASTEXITCODE) { exit 1 }
           $dir = scoop prefix tray-remote-control
           foreach ($f in 'tray-remote-control.exe', 'tray-remote-control-settings.exe', 'kubectl.exe') {
