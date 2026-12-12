@@ -1,0 +1,35 @@
+name: Install
+
+# Installs every manifest with a real Scoop on a clean Windows runner, the way a user would.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scoop
+        shell: pwsh
+        run: |
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install.ps1
+          .\install.ps1 -RunAsAdmin
+          Join-Path (Resolve-Path ~).Path "scoop\shims" >> $env:GITHUB_PATH
+      - name: Install from this bucket
+        shell: pwsh
+        run: |
+          scoop bucket add local $PWD
+          scoop install local/tray-remote-control
+          if ($LASTEXITCODE) { exit 1 }
+          $dir = scoop prefix tray-remote-control
+          foreach ($f in 'tray-remote-control.exe', 'tray-remote-control-settings.exe', 'kubectl.exe') {
+            if (-not (Test-Path (Join-Path $dir $f))) { throw "missing $f" }
+          }
+          Get-Command tray-remote-control, tray-remote-control-settings | Format-Table Name, Source
+          scoop uninstall tray-remote-control
